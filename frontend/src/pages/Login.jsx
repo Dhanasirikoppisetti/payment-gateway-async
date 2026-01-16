@@ -18,7 +18,7 @@ function Login() {
       localStorage.setItem('merchantEmail', email);
 
       setAuthHeaders('key_test_abc123', 'secret_test_xyz789');
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } else {
       alert('Use test@example.com for login');
     }

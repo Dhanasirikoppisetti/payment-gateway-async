@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { api } from '../api';
 import './Dashboard.css';
 
 function Dashboard() {
@@ -10,29 +10,17 @@ function Dashboard() {
     successRate: 0,
   });
 
+  const apiKey = 'key_test_abc123';
+  const apiSecret = 'secret_test_xyz789';
   const navigate = useNavigate();
-  const apiKey = localStorage.getItem('apiKey');
-  const apiSecret = localStorage.getItem('apiSecret');
 
   useEffect(() => {
-    if (!apiKey || !apiSecret) {
-      navigate('/login');
-      return;
-    }
     fetchStats();
   }, []);
 
   const fetchStats = async () => {
     try {
-      const response = await axios.get(
-        'http://localhost:8000/api/v1/payments/stats',
-        {
-          headers: {
-            'X-Api-Key': apiKey,
-            'X-Api-Secret': apiSecret,
-          },
-        }
-      );
+      const response = await api.get('/api/v1/payments/stats');
       setStats(response.data);
     } catch (error) {
       console.error('Error fetching stats:', error);
@@ -45,24 +33,14 @@ function Dashboard() {
   };
 const createTestOrder = async () => {
   try {
-    const res = await axios.post(
-      'http://localhost:8000/api/v1/orders',
-      {
-        amount: 1000,
-        currency: 'INR',
-        description: 'Test order from dashboard',
-      },
-      {
-        headers: {
-          'X-Api-Key': apiKey,
-          'X-Api-Secret': apiSecret,
-        },
-      }
-    );
+    const res = await api.post('/api/v1/orders', {
+      amount: 1000,
+      currency: 'INR',
+      description: 'Test order from dashboard',
+    });
 
     const orderId = res.data.id;
-    // Use full URL with port 3001:
-    window.location.href = `http://localhost:3001/checkout?order_id=${orderId}`;  // ✅ Correct
+    window.location.href = `http://localhost:3001/checkout?order_id=${orderId}`;
   } catch (err) {
     console.error('Create order failed', err);
     alert(err.response?.data?.error?.description || 'Failed to create order');
@@ -100,6 +78,20 @@ const createTestOrder = async () => {
             className="dashboard-link-button"
           >
             View transactions
+          </Link>
+
+          <Link
+            to="/dashboard/webhooks"
+            className="dashboard-link-button"
+          >
+            Webhooks
+          </Link>
+
+          <Link
+            to="/dashboard/docs"
+            className="dashboard-link-button"
+          >
+            Docs
           </Link>
         </div>
       </header>

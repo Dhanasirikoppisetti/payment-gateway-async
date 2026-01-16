@@ -20,6 +20,13 @@ function Checkout() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const oid = params.get('order_id');
+    const embedded = params.get('embedded') === 'true';
+    
+    if (embedded) {
+      // Store embedded flag for later use
+      sessionStorage.setItem('isEmbedded', 'true');
+    }
+    
     if (oid) {
       setOrderId(oid);
       fetchOrder(oid);
@@ -106,6 +113,8 @@ function Checkout() {
   };
 
   const pollPaymentStatus = async (pid) => {
+    const isEmbedded = sessionStorage.getItem('isEmbedded') === 'true';
+    
     const interval = setInterval(async () => {
       try {
         const response = await axios.get(
@@ -115,6 +124,18 @@ function Checkout() {
           clearInterval(interval);
           setPaymentState('success');
           setLoading(false);
+          
+          // Send success message to parent iframe if embedded
+          if (isEmbedded && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'payment_success',
+              data: {
+                paymentId: response.data.id,
+                orderId: response.data.order_id,
+                amount: response.data.amount,
+              }
+            }, '*');
+          }
         } else if (response.data.status === 'failed') {
           clearInterval(interval);
           setErrorMessage(
@@ -122,6 +143,17 @@ function Checkout() {
           );
           setPaymentState('error');
           setLoading(false);
+          
+          // Send failure message to parent iframe if embedded
+          if (isEmbedded && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'payment_failed',
+              data: {
+                error: response.data.error_description || 'Payment failed',
+                errorCode: response.data.error_code || 'PAYMENT_FAILED'
+              }
+            }, '*');
+          }
         }
       } catch (error) {
         console.error('Poll error:', error);
@@ -134,6 +166,16 @@ function Checkout() {
         setErrorMessage('Payment timeout');
         setPaymentState('error');
         setLoading(false);
+        
+        if (isEmbedded && window.parent !== window) {
+          window.parent.postMessage({
+            type: 'payment_failed',
+            data: {
+              error: 'Payment timeout',
+              errorCode: 'TIMEOUT'
+            }
+          }, '*');
+        }
       }
     }, 30000);
   };

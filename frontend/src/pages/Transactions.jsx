@@ -15,7 +15,7 @@ const Transactions = () => {
         const apiSecret = localStorage.getItem('apiSecret');
         
         if (!apiKey || !apiSecret) {
-          navigate('/login');
+          navigate('/login', { replace: true });
           return;
         }
 
